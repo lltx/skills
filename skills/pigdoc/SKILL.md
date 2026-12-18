@@ -1,18 +1,17 @@
 ---
 name: pigdoc
-description: 查 PIG 官方文档。回答 PIGX（PIG Cloud）、PIG 开源版、PIG AI、PigWork 的功能、配置、部署、排错或文档定位问题时先用。
+description: 回答 PIGX（PIG Cloud 商业版）、PIG AI、PigWork 的功能、配置、部署、排错或文档定位问题时，先查对应产品的官方文档。
 ---
 
 # 查 PIG 官方文档
 
 ## 1. 选产品
 
-先看用户指定的产品、版本和部署方式，缺少信息时再参考当前项目和模块。
+先看用户指定的产品、版本和部署方式，缺少信息时再参考当前项目和模块。脚本、HTTP 请求和本地检索都只查下表中的产品。用户明确指定其他产品或发行版时，跳过该部分并说明查询范围。
 
 | 问题指向 | 索引 | 常见线索 |
 | --- | --- | --- |
 | PIGX / PIG Cloud 商业版 | `pig` | 网关路由、数据权限、多数据源、Flowable 审批 |
-| PIG 开源版 | `open` | 开源版部署、pig-ui、动态数据源 |
 | PIG AI | `ai` | RAG 知识库、Neo4j、智能体工作流、模型函数 |
 | PigWork / pig-work | `pigwork` | 桌面工作台、工作区、模型服务商、工具审批 |
 
@@ -52,13 +51,13 @@ curl -fsS --max-time 8 -G "https://search.pig4cloud.com/indexes/ai/search" --dat
 
 - 连接中断、超时或收到 5xx 时，只重试失败项一次。HTTP 错误或响应缺少有效的 `hits` 数组表示查询失败。`hits: []` 表示本次检索未命中。
 - 逐条核对 `hits` 的标题 `lvl0` 和正文 `content`。两者合起来须包含全部检索词，匹配时忽略大小写。优先读标题匹配词数最多的前 3 篇。
-- 用 `https://docs.pig4cloud.com/{索引}#{url}` 引用原文，保留 `url` 开头的 `/`。例如开源版的 `/90` 对应 `https://docs.pig4cloud.com/open#/90`。
+- 用 `https://docs.pig4cloud.com/{索引}#{url}` 引用原文，保留 `url` 开头的 `/`。
 
 ## 4. 核实正文
 
 - 优先读适用版本和部署方式的专题正文。一篇直接解答即可。
 - 标题、示例提问和相似名称只作线索。例如 `pigx-report-platform` 的建表说明无法证明库名是 `pigx_report`。
-- 未命中或正文答非所问时，换文档用语或缩短关键词补查一次。例如开源版的“多数据源”可改查 `动态数据源`。
+- 未命中或正文答非所问时，在已选索引内换文档用语或缩短关键词补查一次。
 - 线上不可用或补查仍无依据时，若工作区有 `pig-docs`，在相应产品目录搜 Markdown。按文章所在目录 `meta.json` 的 `articles[].title` 找到 `slug`，用它代替上述链接中的 `url`，注明本地来源。缺少对应条目就给本地文件路径。
 
 ## 5. 回答

@@ -1,7 +1,7 @@
 const [scope, ...args] = process.argv.slice(2);
 const indexes = [...new Set((scope || '').split(','))];
 const queries = [...new Set(args.filter(arg => arg !== '--full').map(arg => arg.trim()))];
-if (indexes.some(id => !['pig', 'ai', 'open', 'pigwork'].includes(id)) ||
+if (indexes.some(id => !['pig', 'ai', 'pigwork'].includes(id)) ||
     !queries.length || queries.length > 2 || queries.includes('')) {
   console.error("用法  node scripts/search.mjs pig,ai '关键词' [原词] [--full]");
   process.exit(2);
