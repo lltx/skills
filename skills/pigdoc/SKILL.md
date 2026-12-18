@@ -1,124 +1,68 @@
 ---
 name: pigdoc
-description: 搜索 PIG 官方文档并总结答案。当用户询问 PIG CLOUD、PIG AI、pigx 相关的技术问题、配置方法、功能说明，或明确说"查文档"、"搜一下"、"怎么配置"、"怎么实现"时触发。遇到 PIG 框架相关具体问题时应主动搜索文档后再回答，不要依赖训练数据中可能过期的信息。
+description: 查 PIG 官方文档。回答 PIGX（PIG Cloud）、PIG 开源版、PIG AI、PigWork 的功能、配置、部署、排错或文档定位问题时先用。
 ---
 
-# PIG 文档搜索技能
+# 查 PIG 官方文档
 
-PIG 官方文档分布在两个索引中：
+## 1. 选产品
 
-- `pig`：PIG Cloud、pigx、网关、权限、微服务等后端与平台能力
-- `ai`：PIG AI、知识库、RAG、模型、向量库、工作流、智能体等 AI 能力
+先看用户指定的产品、版本和部署方式，缺少信息时再参考当前项目和模块。
 
-触发该技能后，需要先根据用户问题选择索引，再搜索并总结官方答案。
+| 问题指向 | 索引 | 常见线索 |
+| --- | --- | --- |
+| PIGX / PIG Cloud 商业版 | `pig` | 网关路由、数据权限、多数据源、Flowable 审批 |
+| PIG 开源版 | `open` | 开源版部署、pig-ui、动态数据源 |
+| PIG AI | `ai` | RAG 知识库、Neo4j、智能体工作流、模型函数 |
+| PigWork / pig-work | `pigwork` | 桌面工作台、工作区、模型服务商、工具审批 |
 
-## 搜索步骤
+跨产品问题按各自术语分别查。产品不明时并查候选索引，缺少线索时用 `pig,ai`。如果不同产品的操作有差异，再向用户确认。
 
-### 1. 提取关键词
+## 2. 选关键词
 
-从用户问题中提取 1-3 个核心关键词。优先使用中文（文档以中文为主）。
+取 1–3 个有区分度的词，用空格分隔。优先保留配置键、类名、表名、模型 ID 或报错片段。只发送可公开的关键词。
 
-**示例：**
-- "多数据源怎么配置" → `多数据源`
-- "oauth2 登录失败" → `OAuth2 登录`
-- "网关路由 404" → `网关路由`
+仅在 `pig` 中还原已确认的项目名前缀。`staronex`、`starone` 对应 `pigx`。还原词和原词各查一次，例如 `pigx_report` 和 `staronex_report`。`sys_route_manage`、`VITE_IS_MICRO` 等标识符原样查。
 
-### 关键词预处理（项目名归一化）
+## 3. 查询
 
-用户经常把官方项目名改掉（如 `staronex`、`starone` 等），触发该技能时必须先做还原。
+### 有 Node.js 和随附脚本
 
-该规则主要用于 `pig` 侧检索，不要把 `pigx` 映射规则错误套用到 AI 术语上。
-
-1. 抽取用户问题中的核心词后，识别是否包含项目名/库名。常见形态如 `xx_report`、`xx-xxx`、`xx_模块名`。
-2. 若前缀不是标准官方关键词（例如 `report`、`网关`、`权限`、`配置` 等模块词），先尝试将该前缀映射为 `pigx`。
-3. 同时保留原词与映射词做双关键词并行查询：
-   - 原始关键词（用于兜底）
-   - 映射后的关键词（用于主结果）
-
-**示例：**
-- `staronex_report 库没有表结构` → 优先查询 `pigx_report`，并补充 `staronex_report`
-- `staronex-权限` → 优先查询 `pigx-权限`，并补充 `staronex-权限`
-- `starone report 不存在` → 优先查询 `pigx report`
-
-#### 推荐映射规则
-
-- 显式别名：`staronex`、`starone` → `pigx`
-- 其他自定义前缀：当查询中出现 `<前缀>_<后缀>`，且前缀明显是库/项目前缀时，优先改为 `pigx_<后缀>`
-- 若出现歧义（例如命中很少），先返回映射结果，再回退原词补充搜索
-
-### 2. 选择索引
-
-按用户问题内容在 `pig` / `ai` 两个索引间路由：
-
-- 命中 AI 语义时，查询 `ai`
-  - 典型关键词：`PIG AI`、`知识库`、`RAG`、`模型`、`向量库`、`Embedding`、`工作流`、`智能体`、`图谱`、`Neo4j`
-- 命中 Cloud / pigx 语义时，查询 `pig`
-  - 典型关键词：`PIG Cloud`、`pigx`、`网关`、`权限`、`OAuth2`、`微服务`、`多数据源`、`注册中心`、`代码生成`
-- 同时包含两类语义，或问题本身较模糊时，同时查询 `pig` 和 `ai`
-  - 示例：`PIG AI 的知识库能不能和 pigx 权限系统一起用`
-  - 示例：`怎么配置模型`
-
-### 3. 调用搜索接口
-
-根据第 2 步选中的索引，调用对应接口：
-
-- `pig`：`https://search.pig4cloud.com/indexes/pig/search`
-- `ai`：`https://search.pig4cloud.com/indexes/ai/search`
+在本文件所在目录运行 `scripts/search.mjs`（Node.js 18+，无需安装依赖）。索引用逗号分隔，每组关键词作为一个参数。片段不足以核实步骤或配置时，在原命令末尾加 `--full` 读全文。
 
 ```bash
-curl -s -X POST "https://search.pig4cloud.com/indexes/{index}/search" \
-  -H "Content-Type: application/json" \
-  -d '{"q": "关键词", "limit": 3}'
+node scripts/search.mjs ai "知识库 Neo4j"
+node scripts/search.mjs pig,ai,pigwork "模型配置"
+node scripts/search.mjs pig "pigx_report" "staronex_report"
 ```
 
-若需要双查，则分别请求两个索引，再合并结果。
+### 只有本文件、缺少 Node.js 或脚本执行失败
 
-### 4. 响应字段说明
+用 HTTP 工具直接发 GET 请求。每个索引、每组关键词分别请求，`q` 按 UTF-8 做 URL 编码。保留脚本已查到的结果，只补查失败项。
 
-| 字段 | 含义 |
-|------|------|
-| `hits[].lvl0` | 文档标题 |
-| `hits[].content` | 文档正文（Markdown 格式） |
-| `hits[].url` | 文档路径（如 `/doc/pigx/use/xxx`、`/doc/ai/rag/xxx`） |
-| `hits[].lvl2` | 文档更新时间 |
+```text
+https://search.pig4cloud.com/indexes/{索引}/search?q={编码后的关键词}&limit=10
+```
 
-### 5. 总结并回答
+也可让 curl 自动编码（Windows PowerShell 使用 `curl.exe`）。
 
-基于搜索结果，按以下格式输出：
+```bash
+curl -fsS --max-time 8 -G "https://search.pig4cloud.com/indexes/ai/search" --data-urlencode "q=知识库 Neo4j" --data-urlencode "limit=10"
+```
 
----
+- 连接中断、超时或收到 5xx 时，只重试失败项一次。HTTP 错误或响应缺少有效的 `hits` 数组表示查询失败。`hits: []` 表示本次检索未命中。
+- 逐条核对 `hits` 的标题 `lvl0` 和正文 `content`。两者合起来须包含全部检索词，匹配时忽略大小写。优先读标题匹配词数最多的前 3 篇。
+- 用 `https://docs.pig4cloud.com/{索引}#{url}` 引用原文，保留 `url` 开头的 `/`。例如开源版的 `/90` 对应 `https://docs.pig4cloud.com/open#/90`。
 
-**根据 PIG 官方文档，关于「用户问题」：**
+## 4. 核实正文
 
-**解答：**
-[综合文档内容，提炼核心步骤或说明，用清晰要点列出。保留代码片段、配置示例等关键内容]
+- 优先读适用版本和部署方式的专题正文。一篇直接解答即可。
+- 标题、示例提问和相似名称只作线索。例如 `pigx-report-platform` 的建表说明无法证明库名是 `pigx_report`。
+- 未命中或正文答非所问时，换文档用语或缩短关键词补查一次。例如开源版的“多数据源”可改查 `动态数据源`。
+- 线上不可用或补查仍无依据时，若工作区有 `pig-docs`，在相应产品目录搜 Markdown。按文章所在目录 `meta.json` 的 `articles[].title` 找到 `slug`，用它代替上述链接中的 `url`，注明本地来源。缺少对应条目就给本地文件路径。
 
-**参考文档：**
-- [文档标题](链接) — 一句话说明该文档的作用
+## 5. 回答
 
----
+先给适用产品和结论，再给必要步骤、配置片段和注意事项。把支持结论的文档标题和链接放在对应结论旁，合并重复出处。跨产品联动须有直接说明联动的正文依据。
 
-生成参考链接时，必须按命中的索引选择正确的文档路由：
-
-- `pig` 结果：`https://docs.pig4cloud.com/pig#{url}`
-- `ai` 结果：`https://docs.pig4cloud.com/ai#{url}`
-
-**总结原则：**
-- 保留文档中的代码块、XML/YAML 配置、关键注意事项
-- 多篇文档说同一件事时合并，不重复
-- 若同时查询了两个索引，先去重再总结，并在表述中说明答案主要来自 `pig`、`ai` 或两者共同支持
-- 若双查后只有一个索引命中，只基于命中的那一侧回答
-- 若搜索结果与问题关联度低，说明后基于已知知识补充回答
-- 若 `hits` 为空，告知用户文档暂无相关内容
-
-## 搜索不理想时
-
-第一次搜索命中少于 2 条或内容明显不相关时，在已选索引范围内换一个关键词再搜一次，合并结果总结。
-
-## 示例路由
-
-- `多数据源怎么配置` → 查 `pig`
-- `知识库接入 Neo4j 怎么配` → 查 `ai`
-- `PIG AI 的知识库能不能和 pigx 权限系统一起用` → 同时查 `pig` 和 `ai`
-- `staronex_report 库没有表结构` → 使用 `pigx` 映射后查 `pig`
-- `怎么配置模型` → 问题较模糊，优先双查后按命中结果回答
+正文冲突、证据不足或接口失败时，分别说明冲突点、未查到的内容或失败的索引。无法确认的结论明确说“我无法确认”。如需核对实现，将代码依据和文档结论分开写。
